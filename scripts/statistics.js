@@ -272,7 +272,7 @@ function allActiveResults(results) {
   });
 }
 
-function findD10ResultsInTerm(term) {
+function findD10ResultsInTerm(term, allTerms = false) {
   if (!term || typeof term !== "object") return [];
 
   if (Number(term.faces) === D10_SIDES) {
@@ -280,20 +280,23 @@ function findD10ResultsInTerm(term) {
     if (results.length > 0) return results;
   }
 
+  const found = [];
   for (const nested of [term.terms, term.rolls]) {
     if (!Array.isArray(nested)) continue;
     for (const child of nested) {
-      const results = findD10ResultsInTerm(child);
-      if (results.length > 0) return results;
+      const results = findD10ResultsInTerm(child, allTerms);
+      if (!allTerms && results.length > 0) return results;
+      found.push(...results);
     }
   }
 
   for (const nested of [term.term, term.roll]) {
-    const results = findD10ResultsInTerm(nested);
-    if (results.length > 0) return results;
+    const results = findD10ResultsInTerm(nested, allTerms);
+    if (!allTerms && results.length > 0) return results;
+    found.push(...results);
   }
 
-  return [];
+  return found;
 }
 
 /**
@@ -307,21 +310,23 @@ export function extractD10FaceFromRolls(rolls) {
 }
 
 /**
- * Return all active results from the first d10 term in standard Foundry rolls.
- * This preserves Roll Tracker's handling of multi-die/fortune-style rolls.
+ * Return active d10 results from the first term, or every term when requested.
  *
  * @param {unknown} rolls ChatMessage rolls.
+ * @param {{allTerms?: boolean}} options Whether to include every d10 term and roll.
  * @returns {number[]} Rolled d10 faces.
  */
-export function extractD10FacesFromRolls(rolls) {
+export function extractD10FacesFromRolls(rolls, { allTerms = false } = {}) {
   if (!Array.isArray(rolls)) return [];
 
+  const found = [];
   for (const roll of rolls) {
-    const results = findD10ResultsInTerm(roll);
-    if (results.length > 0) return results;
+    const results = findD10ResultsInTerm(roll, allTerms);
+    if (!allTerms && results.length > 0) return results;
+    found.push(...results);
   }
 
-  return [];
+  return found;
 }
 
 /**
