@@ -166,7 +166,8 @@ function chatMessageUserId(message) {
 }
 
 function extractMessageD10s(message) {
-  const standardResults = extractD10FacesFromRolls(message.rolls);
+  const allTerms = ["vtm5e", "wod5e", "worldofdarkness"].includes(game.system?.id);
+  const standardResults = extractD10FacesFromRolls(message.rolls, { allTerms });
   if (standardResults.length > 0) return standardResults;
 
   const cprResult = extractD10FaceFromContent(message.content);
