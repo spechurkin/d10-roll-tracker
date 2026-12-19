@@ -37,6 +37,15 @@ jobs:
             exit 1
           fi
 
+      - name: Validate Foundry release token
+        env:
+          FOUNDRY_RELEASE: ${{ secrets.FOUNDRY_RELEASE }}
+        run: |
+          if [[ -z "$FOUNDRY_RELEASE" ]]; then
+            echo "Missing FOUNDRY_RELEASE repository secret" >&2
+            exit 1
+          fi
+
       - name: Package module
         env:
           TAG: ${{ github.ref_name }}
@@ -67,3 +76,18 @@ jobs:
             gh release create "$TAG" module.json d10-roll-tracker.zip \
               --verify-tag --title "Release $TAG" --generate-notes
           fi
+
+      - name: Publish Foundry package
+        env:
+          FOUNDRY_RELEASE: ${{ secrets.FOUNDRY_RELEASE }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          notes="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG"
+          jq --arg notes "$notes" \
+            '{id, release: {version, manifest, notes: $notes, compatibility}}' module.json > foundry-release.json
+          response=$(curl --silent --show-error --fail-with-body \
+            -X POST 'https://foundryvtt.com/_api/packages/release_version/' \
+            -H 'Content-Type: application/json' \
+            -H "Authorization: $FOUNDRY_RELEASE" \
+            --data-binary @foundry-release.json)
+          echo "$response" | jq -e '.status == "success"'
